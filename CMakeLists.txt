@@ -12,8 +12,8 @@ include(FetchContent)
 # from the SDK archive of an Anvil release. URL_HASH is the archive's line in
 # the release's SHA256SUMS.txt.
 FetchContent_Declare(anvil_sdk
-    URL https://github.com/happy-dwarf-team/anvil/releases/download/v1.27.0/anvil-sdk-windows-x64.zip
-    URL_HASH SHA256=4b7206c00fe7a4f3551b71f65cc87d2f03a5a6a6dceb00cdc5091acfec375da7)
+    URL https://github.com/happy-dwarf-team/anvil/releases/download/v1.28.0/anvil-sdk-windows-x64.zip
+    URL_HASH SHA256=5993e5b2f532808d6fa1cc520cf10bcfd8474395e77652a948027b065f11763a)
 FetchContent_MakeAvailable(anvil_sdk)
 
 # Reads plugin.toml, runs `anvil gen` on symbols.toml and settings.toml, builds
