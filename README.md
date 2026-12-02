@@ -269,31 +269,34 @@ every plugin needs a Workshop item.
 
 The mod is the `workshop/` folder (`workshop.toml`): `descriptor.mod`, `thumbnail.png`
 and `anvil/<id>/`, the built plugin, which is not in Git. `checksum = "keep"` makes
-`pdx-ws` refuse a mod that would change the game's checksum.
+`pdx-ws` refuse a mod that would change the game's checksum. `client_content = false`
+lets only CI upload the plugin, from its attested release: client mode on your computer
+(`pdx-ws init`, `pdx-ws publish --mode client`) sends the texts, tags and preview, never
+the content, so a stale build in your working copy never reaches players.
 
 Once per plugin:
 
-1. **Install `pdx-ws`** from its
+1. **Install `pdx-ws`** 1.1.0 or newer from its
    [releases](https://github.com/happy-dwarf-team/paradox-workshop-publish/releases)
    ([setup guide](https://github.com/happy-dwarf-team/paradox-workshop-publish/blob/main/docs/guide/setup.md)).
 
 2. **Create the Workshop item** on your computer, with Steam running and logged in to the
-   account that owns EU4 and will own the item. Build the plugin, copy it into the mod and
-   check the plan first:
+   account that owns EU4 and will own the item. The item starts with placeholder content,
+   the descriptor and the preview: `pdx-ws init` refuses a mod that holds `anvil/`, so
+   remove a build you copied there and check the plan first:
 
    ```
-   cmake --build build --config Release --parallel
-   New-Item -ItemType Directory workshop/anvil -Force
-   Copy-Item build/plugin/my-plugin workshop/anvil -Recurse -Force
+   Remove-Item workshop/anvil -Recurse -Force -ErrorAction Ignore
    pdx-ws plan
    pdx-ws init
    ```
 
    `pdx-ws init` (client mode, through the Steam client) creates a **private** item with
-   the descriptor's name and tags and the preview, uploads the mod and writes the item's
-   `remote_file_id` into `workshop/descriptor.mod`. Commit that line through a pull
-   request; every later publish finds the item by it. Make the item public on Steam when
-   you are ready: publishing never changes its visibility.
+   the descriptor's name and tags and the preview, uploads the placeholder and writes the
+   item's `remote_file_id` into `workshop/descriptor.mod`. Commit that line through a pull
+   request; every later publish finds the item by it. The plugin arrives with the first
+   release that `workshop-publish.yml` publishes. Make the item public on Steam after
+   that: publishing never changes its visibility.
 
 3. **Save a Steam session** in a `steam-workshop` environment. Read the
    [security notes](https://github.com/happy-dwarf-team/paradox-workshop-publish/blob/main/docs/guide/security.md)
