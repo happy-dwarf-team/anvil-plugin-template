@@ -38,7 +38,7 @@ jobs:
         # --parallel: MSBuild builds independent projects at once (CMakeLists.txt adds /MP within one).
         run: cmake --build build --config Release --parallel
 
-      # A repository made from the template: what step 2 of the README renames and
+      # A repository made from the template: what "Make it yours" in the README renames and
       # is still the template's. A reminder, so it does not fail the build.
       - name: Names left from the template
         if: github.repository != 'happy-dwarf-team/anvil-plugin-template'
@@ -59,7 +59,7 @@ jobs:
           )
           foreach ($item in $left) {
               if ((Get-Content $item[0] -Raw).Contains($item[1])) {
-                  Write-Output "::warning file=$($item[0])::Still the template's: $($item[2]). See step 2 of the README."
+                  Write-Output "::warning file=$($item[0])::Still the template's: $($item[2]). See 'Make it yours' in the README."
               }
           }
 
