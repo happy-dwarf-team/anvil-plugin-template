@@ -55,7 +55,7 @@ The plugin id is lowercase letters, digits and `-`. CI warns about what is still
 | File | What to change |
 | --- | --- |
 | `plugin.toml` | `id`, `name`, `entry` (the DLL), `authors`, `description`, `issues`, `repository`, `affects_gameplay` |
-| `translations/*.toml` | the description and the setting texts in eight languages: change them together with the English ones (see [Translations](docs/plugin.md#translations)) |
+| `translations/*.toml` | the description and the setting texts in eight languages: change them together with the English ones (see [what CI requires](docs/plugin.md#what-does-ci-require-of-the-translations)) |
 | `CMakeLists.txt` | `project(my_plugin …)`; the target and the `my_plugin-check` and `my_plugin-deploy` targets follow it |
 | `workshop/descriptor.mod` | `name`, the mod's name in the launcher and on the Workshop: `<Name> - <what it does>`, e.g. `Bellows - Faster Start, Faster Game` |
 | `workshop/description.md` | the Workshop description, from the skeleton, by the [Workshop page convention](https://github.com/happy-dwarf-team/.github/blob/main/docs/workshop-pages.md); replace `OWNER/REPO`, `PLUGIN_ID` and `WORKSHOP_ID`. Outside Happy Dwarf Team, also drop what speaks for the team: **More from Happy Dwarf Team** and the question about the dwarf head |
@@ -67,12 +67,13 @@ The plugin id is lowercase letters, digits and `-`. CI warns about what is still
 
 ## Documentation
 
-- [docs/plugin.md](docs/plugin.md): the files, Steam and GOG, settings, translations,
-  updating the SDK.
-- [docs/releases.md](docs/releases.md): CI and releases, the repository settings, publishing
-  to the Steam Workshop, applying to the team's list.
+- [docs/plugin.md](docs/plugin.md): the template's files, its Steam and GOG symbols, the
+  setting, what CI requires of the translations, updating the SDK.
+- [docs/releases.md](docs/releases.md): what CI checks, how a release is made, the repository
+  settings, the Workshop workflow, applying to the team's list.
 - [Plugin docs](https://anvil.happydwarf.dev/docs/plugins/overview/) on anvil.happydwarf.dev:
-  the manifest reference, the host API, recipes and publishing.
+  the manifest reference, the host API, recipes, the Steam Workshop setup and the Plugins
+  page.
 
 ## License
 
