@@ -8,9 +8,15 @@ name: release
 # secret, publish it, so the release is never public without its files.
 # Publishing makes the release public and starts workshop-publish.yml. Without
 # the secret the draft stays for you to publish on GitHub.
+#
+# Run by hand on a release tag (`gh workflow run release.yml --ref vX.Y.Z`), it
+# builds that tag, attaches the zips to its draft release and publishes it;
+# nothing is tagged. That is the way out when `publish` stops at "Check the
+# released commit" below.
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions: {}
 
@@ -21,7 +27,7 @@ concurrency:
 jobs:
   release-please:
     # The template itself is not released; repositories created from it are.
-    if: github.repository != 'happy-dwarf-team/anvil-plugin-template'
+    if: github.repository != 'happy-dwarf-team/anvil-plugin-template' && github.event_name == 'push'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -42,18 +48,23 @@ jobs:
 
   build:
     needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
+    # !cancelled(): a run by hand skips release-please and builds its own tag.
+    if: >-
+      !cancelled() && github.repository != 'happy-dwarf-team/anvil-plugin-template' && (
+      needs.release-please.outputs.release_created == 'true' ||
+      (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v')))
     # The commit release-please released, not github.sha: when two pushes come close
     # together it releases a later commit than the one that started this run
-    # (etch#286). A draft has no tag yet, so the commit's hash, not the tag.
+    # (etch#286).
     uses: ./.github/workflows/build.yml
     with:
-      ref: ${{ needs.release-please.outputs.sha }}
+      ref: ${{ needs.release-please.outputs.sha || github.sha }}
     permissions:
       contents: read
 
   publish:
     needs: [release-please, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       attestations: write
@@ -62,21 +73,75 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      TAG: ${{ needs.release-please.outputs.tag_name }}
+      TAG: ${{ needs.release-please.outputs.tag_name || github.ref_name }}
     steps:
+      # The attestation below names github.sha, the commit this run started from,
+      # while the zips are built from (and the tag points to) the commit
+      # release-please released. When the two differ (etch#286), the attestation
+      # would name a commit the zips were not built from, and a list that checks
+      # attestations, such as Anvil's team's list, could never list the version.
+      # So stop before attesting; then run this workflow by hand on the tag.
+      # A published release is never filled again: it keeps the files players have.
+      - name: Check the released commit
+        env:
+          RELEASED: ${{ needs.release-please.outputs.sha || github.sha }}
+        run: |
+          if [ "$RELEASED" != "$GITHUB_SHA" ]; then
+            echo "::error::${TAG} is commit ${RELEASED}, but this run started from ${GITHUB_SHA}, which its attestation would name. Nothing was attested or uploaded: run \`gh workflow run release.yml --ref ${TAG}\`."
+            exit 1
+          fi
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" != true ]; then
+            echo "::error::${TAG} is published already: its files stay as they are. Release a new version instead."
+            exit 1
+          fi
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: plugin-${{ github.sha }}
           path: dist
 
+      # What a list of approved plugin versions checks, such as Anvil's team's list
+      # (catalog/REVIEW.md in the Anvil repository): the zip holds only <id>/, and
+      # its plugin.toml has that id, the tag's version and this repository's URL as
+      # `repository`. Checked here, so a release that cannot be listed is never
+      # published. The zips are named after plugin.toml's version, which the
+      # release PR set.
       - name: Prepare release assets
         working-directory: dist
+        env:
+          REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
         run: |
-          # The zips are named after plugin.toml's version, which the release PR set.
-          ls -- *"-${TAG#v}.zip" *"-${TAG#v}-workshop.zip" > /dev/null || {
-            echo "::error::the zips do not carry the version of ${TAG}: $(ls)"
-            exit 1
-          }
+          python3 -I - <<'EOF'
+          import os, sys, tomllib, zipfile
+          from pathlib import Path
+
+          tag, repository = os.environ["TAG"], os.environ["REPOSITORY"]
+          version = tag.removeprefix("v")
+          pinned = sorted(p.name for p in Path(".").glob("*-windows-x64.zip"))
+          if len(pinned) != 1:
+              sys.exit(f"::error::expected one <id>-windows-x64.zip, found {pinned}")
+          plugin_id = pinned[0].removesuffix("-windows-x64.zip")
+          errors = [f"{name} is missing: the zips do not carry the version of {tag}"
+                    for name in (f"{plugin_id}-{version}.zip", f"{plugin_id}-{version}-workshop.zip")
+                    if not Path(name).is_file()]
+          with zipfile.ZipFile(pinned[0]) as z:
+              top = sorted({name.split("/", 1)[0] for name in z.namelist()})
+              if top != [plugin_id]:
+                  errors.append(f"{pinned[0]} holds {top} at its top, not only {plugin_id}/")
+              try:
+                  manifest = tomllib.loads(z.read(f"{plugin_id}/plugin.toml").decode("utf-8"))
+              except KeyError:
+                  manifest = {}
+                  errors.append(f"{pinned[0]} has no {plugin_id}/plugin.toml")
+          for key, want in (("id", plugin_id), ("version", version), ("repository", repository)):
+              if manifest and manifest.get(key) != want:
+                  errors.append(f"plugin.toml's {key} is {manifest.get(key)!r}, not {want!r}")
+          for error in errors:
+              print(f"::error file=plugin.toml::{error}")
+          if errors:
+              sys.exit(1)
+          print(f"{plugin_id} {version} from {repository}")
+          EOF
           sha256sum -- *.zip > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
