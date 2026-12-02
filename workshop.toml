@@ -18,3 +18,8 @@ exclude = ["description.md"]
 # A mod of only descriptor.mod and anvil/ keeps the EU4 checksum, so players
 # keep ironman achievements. A change that would break that fails the plan.
 checksum = "keep"
+# false: client mode sends the texts and never the content. Only CI uploads the
+# plugin, from its attested release (workshop-publish.yml); `pdx-ws publish
+# --mode client` changes titles, descriptions, tags and the preview, and
+# `pdx-ws init` refuses a mod that holds anvil/. Needs pdx-ws 1.1.0 or newer.
+client_content = false
