@@ -1,6 +1,6 @@
 # The plugin's texts in German: the description in plugin.toml and the
 # settings' texts in settings.toml, each by its English words. Change them
-# together with the English text (see Translations in README.md).
+# together with the English text (see Translations in docs/plugin.md).
 status = "draft"            # "checked" once a native speaker checked it
 
 [text]
