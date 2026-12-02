@@ -219,6 +219,18 @@ GitHub to make the release public:
 | `<id>-<version>-workshop.zip` | you: unpack into `Documents/Paradox Interactive/Europa Universalis IV/mod/` and upload the mod with the Paradox launcher |
 | `SHA256SUMS.txt` | the hashes; in a public repository the zips also get a build attestation |
 
+Before it attaches anything, `release.yml` checks the release:
+
+- **The released commit.** The attestation names the commit the run started from. When
+  two pushes come close together, release-please can release a later commit than that,
+  and the attestation would name a commit the zips were not built from. The run then
+  stops before attesting, with nothing attached: run it again on the tag with
+  `gh workflow run release.yml --ref vX.Y.Z`, which builds, attests, attaches and
+  publishes that draft. A release that is published already is never filled again.
+- **The manifest.** The plugin zip holds only `<id>/`, and its `plugin.toml` has that `id`,
+  the tag's `version` and this repository's URL as `repository`; otherwise the run fails
+  and the draft stays without files. A `repository` left from the template fails here.
+
 The Workshop mod holds only `descriptor.mod` and `anvil/<id>/` (and the preview image
 when [published from CI](#publish-to-the-steam-workshop)), which keeps the game's
 checksum and ironman achievements. Anvil 1.3 and newer load plugins from enabled mods
@@ -231,7 +243,15 @@ Repository settings that make this work (Settings on GitHub):
 - **General → Pull Requests:** allow squash merging only, allow auto-merge,
   automatically delete head branches.
 - **Rules → Rulesets:** a ruleset for the default branch that requires a pull request and
-  the status checks `windows` and `conventional-title`, and blocks force pushes.
+  the status checks `windows` and `conventional-title`, and blocks force pushes; and a
+  ruleset for the tags `v*` (target **Tags**, pattern `refs/tags/v*`) that restricts
+  updates and deletions and blocks force pushes, with no bypass, so a release tag never
+  moves once it exists.
+- **General → Releases:** turn on **immutable releases**. `release.yml` attaches the
+  files to the draft before it publishes it, which the setting allows; once a release is
+  published, its files and its tag can no longer change, so a download link always
+  serves the same bytes. A broken release is fixed by a new version, never by replacing
+  its files.
 - **Actions → General → Workflow permissions:** allow GitHub Actions to create and approve
   pull requests (release-please opens its pull request with the workflow token).
 - Optional secret `RELEASE_PLEASE_TOKEN` (a fine-grained token with contents and pull
@@ -305,6 +325,35 @@ attested is published; in a private repository, only its line in `SHA256SUMS.txt
 `description`, so every publish replaces the Workshop description with
 `workshop/description.md`; remove that key to keep the text you write on Steam. When the
 session expires, the job fails with exit code 3: run `pdx-ws session export` again.
+
+## Apply to the team's list
+
+Anvil asks the player to approve each plugin version before it loads. A player who opts
+in skips that question for the versions on the team's list, `catalog/trusted.json` in
+the Anvil repository: exact versions the Anvil team reviewed and listed by the hash of
+their plugin folder. Being listed does not put the plugin in Anvil Manager's catalog.
+[`catalog/REVIEW.md`](https://github.com/happy-dwarf-team/anvil/blob/main/catalog/REVIEW.md)
+is the whole bar and the review; what a repository made from the template needs on top
+of it:
+
+- **A public repository** with an OSI-approved license and a way to report security
+  problems (`SECURITY.md` or GitHub's private vulnerability reporting). In a private one
+  `release.yml` makes no attestation.
+- **The release as `release.yml` makes it:** keep the file's name and its `publish` job on
+  a GitHub-hosted runner. The list names the workflow that attests a version, and checks
+  that the plugin zip was built from the tag's commit and holds the `<id>/` folder its
+  `plugin.toml` describes, with `repository` set to this repository.
+- **Immutable releases and a `v*` tag ruleset**, as in the repository settings under
+  [CI and releases](#ci-and-releases). A version published before immutable releases were
+  on cannot be listed.
+- **Workshop files from the release:** if the plugin is on the Workshop, its `anvil/<id>/`
+  there is the release zip's `<id>/` unchanged, as `workshop-publish.yml` uploads it. A
+  folder uploaded by hand from your own build has a hash on no list.
+
+Then apply with the issue form in the Anvil repository (its trusted-list form, once it
+is there; until then, open an issue). A reviewer who is not the author reads the source,
+and the maintainer decides; no response time is promised. Every later version is
+reviewed again from the diff before it is listed.
 
 ## Files
 
