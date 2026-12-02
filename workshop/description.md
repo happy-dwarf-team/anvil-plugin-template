@@ -12,7 +12,7 @@ What the plugin gives a player, in two or three sentences of a player's words: w
 ## Install
 The plugin runs on EU4 1.37.5 (Steam, Windows; the GOG build 1.37.5.2 too, see the FAQ). On any other version it stays out of the way and the game starts as usual. (Drop the GOG part and the GOG question if your plugin declares Steam only. Anything to remove first goes here too.)
 
-1. **Install [Anvil](https://anvil.happydwarf.dev/) 1.7 or newer.** Download it, run it and click **Install Anvil**. If Windows warns, choose **More info**, then **Run anyway**. You do this once; the Workshop can't do it for you.
+1. **Install [Anvil](https://anvil.happydwarf.dev/) 1.10 or newer.** Download it, run it and click **Install Anvil**. If Windows warns, choose **More info**, then **Run anyway**. You do this once; the Workshop can't do it for you.
 2. **Subscribe** and enable the plugin in your playset.
 3. **Start the game.** Anvil says a plugin is waiting: press **Ctrl+Shift+F12**, open **Mods** and approve it.
 4. **Restart the game.**
