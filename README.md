@@ -20,7 +20,7 @@ on anvil.happydwarf.dev, from this template to a release in about 15 minutes.
 - **Settings and translations** in eight languages, shown in the overlay and Anvil Manager.
 - [`examples/campaign-panel`](examples/campaign-panel): a plugin with no game addresses, so
   nothing to port when the game updates. It shows the player's country and wars in a window
-  and needs Anvil 1.11; the [recipe](https://anvil.happydwarf.dev/docs/plugins/recipes/)
+  while it is shown, with headings and columns, and needs Anvil 1.29; the [recipe](https://anvil.happydwarf.dev/docs/plugins/recipes/)
   walks through it.
 
 ## Requirements
